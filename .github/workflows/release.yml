@@ -1,0 +1,59 @@
+name: Release
+
+# 推送 v* 形式的 tag 时触发：构建 → 建 GitHub Release → 上传 jar →（可选）发到 Modrinth
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build
+        run: ./gradlew build --no-daemon
+
+      # 只想发到 GitHub 的话，把下面 modrinth-* 的几行删掉即可（缺参数会自动跳过该平台）。
+      # 想发到 Modrinth：先在仓库 Settings → Secrets 里配 MODRINTH_TOKEN，
+      # 再把 modrinth-id 换成你自己项目的 id（项目页 URL 里那串短码）。
+      - name: Publish release
+        uses: Kir-Antipov/mc-publish@v3
+        with:
+          # 只上传正式 jar，dev / sources / javadoc 一律排除
+          files: build/libs/!(*-@(dev|sources|javadoc)).jar
+          name: ${{ github.ref_name }}
+          # 不写 version，让插件从 tag 里剥掉 v 自动取 1.0.0-1.21.1
+          version-type: release
+
+          loaders: neoforge
+          game-versions: 1.21.1
+          # 仓库里不放 CHANGELOG / publish（本地材料），release 正文手动填或另建一条
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.ref_name }}
+
+          # Modrinth 还没建项目，先注释掉，避免占位 id 让整个步骤失败。
+          # 拿到项目 id 和 MODRINTH_TOKEN 之后再解开这三行。
+          #modrinth-id: REPLACE_WITH_MODRINTH_PROJECT_ID
+          #modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          #modrinth-featured: true

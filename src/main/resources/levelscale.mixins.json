@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.neomoyelle.levelscale.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CombatRulesMixin",
+    "FoodDataMixin",
+    "RangedAttributeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+
